@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>メイク10・ステップ | 方向キー専用パズル</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hud">
+      <div class="hud-left">
+        <h1 class="game-title">MAKE 10 <span>STEP</span></h1>
+        <span class="version-badge" id="version-badge">v1.11</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-card">
+          <span class="stat-label" id="best-label">BEST</span>
+          <span class="stat-value accent" id="best-value">0</span>
+        </div>
+        <button class="icon-btn" id="help-toggle" type="button" aria-label="あそびかたを表示" title="あそびかた">
+          ?
+        </button>
+        <button class="icon-btn" id="sound-toggle" type="button" aria-label="効果音切り替え" title="効果音 ON/OFF">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <!-- 10達成やステータス通知用のフローティングテキスト -->
+      <div class="status-banner start-prompt" id="status-banner" aria-live="polite">
+        タップ/スペースキーで、ゲームスタート！
+      </div>
+
+      <!-- 大きく見やすい MAKE 10 達成数表示（ゲーム画面より上） -->
+      <div class="make10-counter" id="make10-counter">
+        <span class="make10-counter-label">MAKE 10 達成数</span>
+        <div class="make10-counter-num">
+          <span class="make10-counter-value" id="make10-value">0</span>
+          <span class="make10-counter-unit">回</span>
+        </div>
+      </div>
+
+      <!-- パズル本体：中央1マス＋上下左右の4辺 -->
+      <div class="board" id="board">
+        <!-- 上辺 -->
+        <div class="edge-slot edge-up" id="edge-up" data-dir="up">
+          <div class="edge-fill" id="fill-up" aria-hidden="true"></div>
+          <span class="edge-refresh-icon" aria-hidden="true">↻</span>
+          <span class="edge-arrow">▲</span>
+          <span class="edge-num" id="num-up">2</span>
+        </div>
+
+        <!-- 左辺 -->
+        <div class="edge-slot edge-left" id="edge-left" data-dir="left">
+          <div class="edge-fill" id="fill-left" aria-hidden="true"></div>
+          <span class="edge-refresh-icon" aria-hidden="true">↻</span>
+          <span class="edge-arrow">◀</span>
+          <span class="edge-num" id="num-left">3</span>
+        </div>
+
+        <!-- 中央の1マス -->
+        <div class="center-box" id="center-box">
+          <svg class="timer-ring" viewBox="0 0 160 160" aria-hidden="true">
+            <path
+              class="timer-track"
+              d="M 80 5 L 133 5 A 22 22 0 0 1 155 27 L 155 133 A 22 22 0 0 1 133 155 L 27 155 A 22 22 0 0 1 5 133 L 5 27 A 22 22 0 0 1 27 5 Z"
+            />
+            <path
+              class="timer-progress"
+              id="timer-progress"
+              d="M 80 5 L 133 5 A 22 22 0 0 1 155 27 L 155 133 A 22 22 0 0 1 133 155 L 27 155 A 22 22 0 0 1 5 133 L 5 27 A 22 22 0 0 1 27 5 Z"
+            />
+          </svg>
+          <div class="center-inner">
+            <span class="current-label" id="current-label">READY</span>
+            <span class="current-value is-start-text" id="current-value">START</span>
+          </div>
+          <div class="burst-effect" id="burst-effect"></div>
+        </div>
+
+        <!-- 右辺 -->
+        <div class="edge-slot edge-right" id="edge-right" data-dir="right">
+          <div class="edge-fill" id="fill-right" aria-hidden="true"></div>
+          <span class="edge-refresh-icon" aria-hidden="true">↻</span>
+          <span class="edge-num" id="num-right">5</span>
+          <span class="edge-arrow">▶</span>
+        </div>
+
+        <!-- 下辺 -->
+        <div class="edge-slot edge-down" id="edge-down" data-dir="down">
+          <div class="edge-fill" id="fill-down" aria-hidden="true"></div>
+          <span class="edge-refresh-icon" aria-hidden="true">↻</span>
+          <span class="edge-num" id="num-down">4</span>
+          <span class="edge-arrow">▼</span>
+        </div>
+      </div>
+
+      <!-- スタート画面用：ハードモード切り替えスイッチ -->
+      <div class="hard-mode-panel" id="hard-mode-panel">
+        <label class="hard-switch" for="hard-mode-toggle">
+          <input type="checkbox" id="hard-mode-toggle" />
+          <span class="hard-switch-track" aria-hidden="true">
+            <span class="hard-switch-thumb"></span>
+          </span>
+          <span class="hard-switch-text">
+            <strong>HARD MODE</strong>
+            <small>開始・達成後 0〜5 ／ 3回放置 ／ 最短 1.0s</small>
+          </span>
+        </label>
+      </div>
+
+      <!-- チュートリアル（ルール説明ポップアップ） -->
+      <div class="overlay hidden" id="tutorial-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+        <div class="overlay-card tutorial-card">
+          <p class="overlay-badge tutorial-badge">HOW TO PLAY</p>
+          <h2 class="overlay-title" id="tutorial-title">あそびかた</h2>
+
+          <div class="tutorial-steps">
+            <div class="tutorial-step">
+              <span class="step-num">1</span>
+              <div class="step-body">
+                <strong>方向キー / スワイプで足し算</strong>
+                <p>中央の箱（通常 0 開始 / HARD 0〜5）に、上下左右の数字（1〜5）を加算します。<strong>選んだ方向の数字だけ</strong>新しく入れ替わります。</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <span class="step-num">2</span>
+              <div class="step-body">
+                <strong>ぴったり「10」＆ 放置で数字が変化</strong>
+                <p>合計が <strong>10</strong> で達成カウント＋1 ＆ リセット（11以上で終了、9の時は1の救済あり）。また、選ばれなかった辺は背景の<strong>水位</strong>が減っていき、通常 <strong>5回</strong> / HARD <strong>3回</strong> 放置で変化します（直前は<strong>薄く＋点線枠＋↻</strong>）。</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <span class="step-num">3</span>
+              <div class="step-body">
+                <strong>3秒カウントダウン＆HARD MODE</strong>
+                <p>スタート画面の <strong>HARD MODE</strong> では、開始時・達成後の数字が <strong>0〜5 ランダム</strong> になり、制限時間も最短 <strong>1.0秒</strong> まで急加速します！</p>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="retry-btn" id="tutorial-close-btn">
+            さっそく遊ぶ！（Space / Enter / タップ）
+          </button>
+        </div>
+      </div>
+
+      <!-- ゲームオーバーオーバーレイ -->
+      <div class="overlay hidden" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="overlay-card">
+          <p class="overlay-badge" id="gameover-reason">OVERFLOW!</p>
+          <h2 class="overlay-title" id="gameover-title">GAME OVER</h2>
+          <p class="overlay-detail" id="gameover-detail">合計が 11 以上になりました</p>
+
+          <div class="rank-showcase">
+            <span class="rank-caption">RANK</span>
+            <div class="rank-letter rank-d" id="rank-letter">D</div>
+            <div class="rank-title" id="rank-title">ビギナー</div>
+            <div class="rank-next" id="rank-next">🔥 あと 5回 で ランク C！</div>
+          </div>
+
+          <div class="overlay-stats three-cols">
+            <div class="overlay-stat">
+              <span>MAKE 10</span>
+              <strong id="final-make10">0</strong>
+            </div>
+            <div class="overlay-stat">
+              <span>BEST</span>
+              <strong id="final-best">0</strong>
+            </div>
+            <div class="overlay-stat">
+              <span>STEPS</span>
+              <strong id="final-steps">0</strong>
+            </div>
+          </div>
+          <p class="new-record-badge hidden" id="new-record-badge">★ NEW RECORD! ★</p>
+
+          <div class="overlay-actions">
+            <button type="button" class="share-btn" id="share-btn">
+              結果をシェア（コピー）
+            </button>
+            <button type="button" class="retry-btn" id="retry-btn">
+              もう一度遊ぶ（Space / Enter / タップ）
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
